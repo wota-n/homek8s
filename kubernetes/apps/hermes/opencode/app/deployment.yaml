@@ -1,0 +1,102 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencode
+  labels:
+    k8s-app: opencode
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      k8s-app: opencode
+  template:
+    metadata:
+      labels:
+        k8s-app: opencode
+    spec:
+      containers:
+        - name: opencode
+          image: registry.${SECRET_DOMAIN}/homek8s/opencode:2.4.2@sha256:b70cc20ce0b4d8e9da7a3942904ca994f8bfe8ac4e8a19ed01a64bf36a1a59fb
+          imagePullPolicy: IfNotPresent
+          args: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+          workingDir: /workspace
+          env:
+            - name: HOME
+              value: /data
+            - name: XDG_DATA_HOME
+              value: /data/.local/share
+            - name: XDG_CONFIG_HOME
+              value: /data/.config
+            - name: XDG_STATE_HOME
+              value: /data/.local/state
+            # Reuse existing Hermes Bitwarden secrets (no new BSM items needed):
+            - name: OPENCODE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes
+                  key: OPENCODE_ZEN_API_KEY
+            - name: OPENCODE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hermes
+                  key: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+          envFrom:
+            - secretRef:
+                name: opencode-media
+          ports:
+            - name: http
+              containerPort: 4096
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: hermes-data
+              mountPath: /opt/hermes-data/skills
+              subPath: skills
+              readOnly: true
+            - name: config
+              mountPath: /data/.config/opencode/opencode.json
+              subPath: opencode.json
+              readOnly: true
+            - name: config
+              mountPath: /workspace/AGENTS.md
+              subPath: AGENTS.md
+              readOnly: true
+      imagePullSecrets:
+        - name: zot-pull
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: opencode
+        - name: hermes-data
+          persistentVolumeClaim:
+            claimName: hermes
+        - name: config
+          configMap:
+            name: opencode-config

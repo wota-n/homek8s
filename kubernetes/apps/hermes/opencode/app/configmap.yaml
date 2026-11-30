@@ -1,0 +1,56 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-config
+data:
+  opencode.json: |
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "skills": ["/opt/hermes-data/skills"],
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "rm *", "effect": "deny" },
+        { "action": "shell", "resource": "*kubectl*", "effect": "deny" }
+      ]
+    }
+  AGENTS.md: |
+    # Media Ops Agent
+
+    You are running inside the `hermes` namespace on the homek8s cluster, scoped
+    to managing the media stack in the `media` namespace (`sonarr`, `radarr`, `bazarr`).
+
+    ## Primary tool: `/usr/local/bin/media`
+
+    Prefer the `media` CLI over raw `curl` commands — it handles auth headers,
+    JSON formatting, and safe defaults:
+
+    - `media status` — check versions and reachability of Sonarr, Radarr, Bazarr
+    - `media find sonarr <text>` / `media find radarr <text>` — lookup TVDB/TMDB IDs
+    - `media library sonarr [text]` / `media library radarr [text]` — list existing items
+    - `media add sonarr <tvdbId> [season]` — add series (monitors that season or firstSeason) and trigger search
+    - `media add radarr <tmdbId>` — add movie and trigger search
+    - `media search sonarr <seriesId> [season] [episode]` / `media search radarr <movieId>`
+    - `media queue` — inspect active downloads and warnings
+    - `media subs wanted [limit]` — list episodes missing subtitles in Bazarr
+    - `media subs get <seriesId> <episodeId> [lang]` — download episode subtitles (default `en`)
+    - `media subs movie <radarrMovieId> [lang]` — download movie subtitles (default `en`)
+    - `media subs languages` — show configured Bazarr subtitle languages
+
+    ## Rules
+
+    1. **Always check `media library` before `media add`** so you don't duplicate or error on existing items.
+    2. **Never pick or force individual torrent releases by hand** — let Sonarr/Radarr quality and custom-format profiles decide.
+    3. **Never delete media, unmonitor series/movies, or modify quality/language profiles.**
+    4. **Audio dubs vs subtitles:** Bazarr only handles subtitles. Audio dubs are governed by Sonarr/Radarr language & custom-format profiles; report that if a user asks for a dub rather than ad-hoc re-grabbing.
+    5. **Cluster services (if inspecting read-only with curl):**
+       - Sonarr: `http://sonarr.media.svc.cluster.local:8989` (`X-Api-Key: $SONARR_API_KEY`)
+       - Radarr: `http://radarr.media.svc.cluster.local:7878` (`X-Api-Key: $RADARR_API_KEY`)
+       - Bazarr: `http://bazarr.media.svc.cluster.local:6767` (`X-Api-Key: $BAZARR_API_KEY`)
+       - Jellyfin: `http://jellyfin.media.svc.cluster.local:8096`

@@ -9,3 +9,4 @@ components:
 resources:
   - ./namespace.yaml
   - ./hermes/ks.yaml
+  - ./opencode/ks.yaml
