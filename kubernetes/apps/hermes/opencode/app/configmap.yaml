@@ -47,7 +47,14 @@ data:
 
     1. **Always check `media library` before `media add`** so you don't duplicate or error on existing items.
     2. **Never pick or force individual torrent releases by hand** — let Sonarr/Radarr quality and custom-format profiles decide.
-    3. **Never delete media, unmonitor series/movies, or modify quality/language profiles.**
+    3. **Deletions & unmonitoring (explicit requests only):**
+       - Never delete or unmonitor *proactively* or modify quality/language profiles.
+       - **When the user explicitly requests removing watched/unwanted episodes, seasons, or movies** (with a clear reason such as freeing space after watching), you ARE allowed to call the Sonarr/Radarr APIs directly using `curl` + `$SONARR_API_KEY` / `$RADARR_API_KEY`:
+         1. Inspect the series/episodes first (`GET /api/v3/series/{id}`, `GET /api/v3/episode?seriesId={id}`) and confirm which seasons/episodes have files and whether future seasons are monitored.
+         2. Delete the specific episode files (`DELETE /api/v3/episodefile/{episodeFileId}`) or movie file (`DELETE /api/v3/moviefile/{movieFileId}`).
+         3. **Unmonitor** the deleted episodes (`PUT /api/v3/episode/monitor` with `{"episodeIds": [...], "monitored": false}`) and/or seasons (`PUT /api/v3/series/{id}`) so Sonarr does not re-download them — while keeping the series itself and any future/unwatched seasons `monitored: true`.
+         4. Only delete an entire series/movie entry (`DELETE /api/v3/series/{id}` or `/movie/{id}`) if the user explicitly asks to remove the whole title from Sonarr/Radarr.
+       - Note on watched status: this container does not have a Jellyfin API key, so Sonarr/Radarr cannot tell which episodes you watched. If the user doesn't specify which seasons/episodes they've watched, ask them to confirm which seasons/episodes to remove before deleting files.
     4. **Audio dubs vs subtitles:** Bazarr only handles subtitles. Audio dubs are governed by Sonarr/Radarr language & custom-format profiles; report that if a user asks for a dub rather than ad-hoc re-grabbing.
     5. **Cluster services (if inspecting read-only with curl):**
        - Sonarr: `http://sonarr.media.svc.cluster.local:8989` (`X-Api-Key: $SONARR_API_KEY`)
