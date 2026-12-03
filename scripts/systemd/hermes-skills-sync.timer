@@ -5,10 +5,11 @@ Documentation=file:%h/homek8s/scripts/hermes-skills-sync.sh
 [Timer]
 # At boot (linger is enabled, so user units run without a login session) ...
 OnBootSec=3min
-# ... and every 15 min afterwards, so edits made on the k8s instance are pulled
-# back here without waiting for a reboot.
-OnUnitActiveSec=15min
-Persistent=true
+# ... and every 15 min on the clock. OnCalendar rather than OnUnitActiveSec:
+# the latter only counts from the timer's own previous activation, so a timer
+# that is enabled late (or restarted) schedules nothing at all and NEXT shows
+# "-" - which is how this sync sat dead for two months.
+OnCalendar=*:0/15
 AccuracySec=30s
 RandomizedDelaySec=30s
 Unit=hermes-skills-sync.service
