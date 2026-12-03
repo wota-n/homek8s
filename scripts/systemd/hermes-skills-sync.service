@@ -17,7 +17,7 @@ Type=oneshot
 ExecStart=%h/homek8s/scripts/hermes-skills-sync.sh push
 # kubectl + jq are mise-managed, so the mise shims must be on PATH.
 Environment=PATH=%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
-Environment=KUBECONFIG=%h/homek8s/kubeconfig
+Environment=KUBECONFIG=%h/.config/hermes/skill-sync.kubeconfig
 Environment=HERMES_HOME=%h/.hermes
 WorkingDirectory=%h/homek8s
 # Housekeeping, not urgent.

@@ -10,7 +10,9 @@ Type=oneshot
 ExecStart=%h/homek8s/scripts/hermes-notes-push.sh
 # kubectl is mise-managed, so the mise shims must be on PATH.
 Environment=PATH=%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
-Environment=KUBECONFIG=%h/homek8s/kubeconfig
+# Scoped credential: get + pods/exec on the `hermes` pod only (Role skill-sync-exec).
+# NOT the admin kubeconfig - a sync failure should never be able to touch anything else.
+Environment=KUBECONFIG=%h/.config/hermes/skill-sync.kubeconfig
 WorkingDirectory=%h/homek8s
 Nice=10
 IOSchedulingClass=idle
