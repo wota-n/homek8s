@@ -1,0 +1,20 @@
+[Unit]
+Description=Mirror the Obsidian vault onto the hermes PVC
+Documentation=file:%h/homek8s/scripts/hermes-notes-push.sh
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# No shell: the script is executable and carries its own shebang.
+ExecStart=%h/homek8s/scripts/hermes-notes-push.sh
+# kubectl is mise-managed, so the mise shims must be on PATH.
+Environment=PATH=%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+Environment=KUBECONFIG=%h/homek8s/kubeconfig
+WorkingDirectory=%h/homek8s
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Periodic Obsidian vault mirror to the hermes PVC
+
+[Timer]
+# Hourly on the clock; OnCalendar (not OnUnitActiveSec) so a late enable or a
+# restart still schedules a next run instead of leaving NEXT empty.
+OnCalendar=hourly
+OnBootSec=5min
+AccuracySec=1min
+RandomizedDelaySec=2min
+Unit=hermes-notes-push.service
+
+[Install]
+WantedBy=timers.target
