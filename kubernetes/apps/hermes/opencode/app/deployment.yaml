@@ -17,12 +17,29 @@ spec:
       labels:
         k8s-app: opencode
     spec:
+      # Run the agent as uid 10000 to match the Hermes pod, so files either
+      # side creates in /shared are mutually editable (no ACL tooling in
+      # either image, so same-uid is the only portable way to get this).
+      # fsGroup keeps the emptyDir workspace group-writable.
+      securityContext:
+        runAsUser: 10000
+        runAsGroup: 10000
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
       initContainers:
-        - name: shared-perms
+        # Must start as root: the existing PVC contents are root-owned from
+        # before the uid switch, and /shared needs to be world-writable for
+        # the Hermes pod's uid.
+        - name: fs-perms
           image: registry.${SECRET_DOMAIN}/homek8s/opencode:2.4.2@sha256:b70cc20ce0b4d8e9da7a3942904ca994f8bfe8ac4e8a19ed01a64bf36a1a59fb
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-c", "chmod 0777 /shared"]
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+          command: ["/bin/sh", "-c", "chown -R 10000:10000 /data && chmod 0777 /shared"]
           volumeMounts:
+            - name: data
+              mountPath: /data
             - name: shared
               mountPath: /shared
       containers:
@@ -82,6 +99,10 @@ spec:
               cpu: "2"
               memory: 1Gi
           volumeMounts:
+            # Writable cwd for the agent: the image's /workspace is root-owned
+            # and this pod runs as uid 10000. Still ephemeral by design.
+            - name: workspace
+              mountPath: /workspace
             - name: shared
               mountPath: /shared
             - name: data
@@ -105,6 +126,8 @@ spec:
       imagePullSecrets:
         - name: zot-pull
       volumes:
+        - name: workspace
+          emptyDir: {}
         - name: shared
           persistentVolumeClaim:
             claimName: shared
