@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared
+spec:
+  # ReadWriteOnce is sufficient: the cluster is single-node, and RWO binds to
+  # a node (not a pod), so both hermes and opencode can mount the same claim.
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi

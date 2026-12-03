@@ -75,3 +75,10 @@ data:
       `3 - Tags/`, `4 - Indexes/`.
     - `grep -ril "<topic>" /opt/hermes-data/notes --include='*.md'` is the fastest way
       to find prior context before answering a homelab question.
+
+    ## Shared exchange directory: /shared
+
+    `/shared` is a durable 10Gi local-path volume shared with the Hermes pod.
+    Files written there survive pod restarts and are visible to the Hermes pod
+    at `/shared`. Use it for anything the user needs to retrieve later —
+    reports, exports, artifacts — rather than ephemeral container paths.

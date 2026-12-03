@@ -17,6 +17,19 @@ metadata:
   labels:
     k8s-app: hermes
 spec:
+  # Init container: opens /shared to all writers (both hermes and opencode run
+  # as non-root-ish uids) so either can drop files for cross-pod exchange.
+  # MUST use `command:` (not `args:`) — these go through the s6 entrypoint
+  # dispatcher, and `args:` here would be handed to it as the CMD (reserved
+  # for the main container's `gateway run`).
+  initContainers:
+    - name: shared-perms
+      image: docker.io/nousresearch/hermes-agent:v2026.9.24@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7
+      imagePullPolicy: IfNotPresent
+      command: ["/bin/sh", "-c", "chmod 0777 /shared"]
+      volumeMounts:
+        - name: shared
+          mountPath: /shared
   containers:
     - name: hermes
       # Pinned stable-channel tag + multi-arch index digest (== v2026.9.24).
@@ -100,6 +113,8 @@ spec:
           cpu: "4"
           memory: 6Gi
       volumeMounts:
+        - name: shared
+          mountPath: /shared
         - name: data
           mountPath: /opt/data
     # OpenCode Zen free-tier shim. Replaces the ConfigMap sidecar that used to
@@ -143,6 +158,9 @@ spec:
   imagePullSecrets:
     - name: zot-pull
   volumes:
+    - name: shared
+      persistentVolumeClaim:
+        claimName: shared
     - name: data
       persistentVolumeClaim:
         claimName: hermes

@@ -17,6 +17,14 @@ spec:
       labels:
         k8s-app: opencode
     spec:
+      initContainers:
+        - name: shared-perms
+          image: registry.${SECRET_DOMAIN}/homek8s/opencode:2.4.2@sha256:b70cc20ce0b4d8e9da7a3942904ca994f8bfe8ac4e8a19ed01a64bf36a1a59fb
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c", "chmod 0777 /shared"]
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
       containers:
         - name: opencode
           image: registry.${SECRET_DOMAIN}/homek8s/opencode:2.4.2@sha256:b70cc20ce0b4d8e9da7a3942904ca994f8bfe8ac4e8a19ed01a64bf36a1a59fb
@@ -74,6 +82,8 @@ spec:
               cpu: "2"
               memory: 1Gi
           volumeMounts:
+            - name: shared
+              mountPath: /shared
             - name: data
               mountPath: /data
             - name: hermes-data
@@ -95,6 +105,9 @@ spec:
       imagePullSecrets:
         - name: zot-pull
       volumes:
+        - name: shared
+          persistentVolumeClaim:
+            claimName: shared
         - name: data
           persistentVolumeClaim:
             claimName: opencode
