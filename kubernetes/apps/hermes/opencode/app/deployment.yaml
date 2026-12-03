@@ -16,6 +16,10 @@ spec:
     metadata:
       labels:
         k8s-app: opencode
+      # AGENTS.md is a subPath mount, so it never updates in a running pod;
+      # let reloader roll the pod when the ConfigMap (or a secret) changes.
+      annotations:
+        reloader.stakater.com/auto: "true"
     spec:
       initContainers:
         - name: shared-perms
