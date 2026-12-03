@@ -82,7 +82,3 @@ data:
     Files written there survive pod restarts and are visible to the Hermes pod
     at `/shared`. Use it for anything the user needs to retrieve later —
     reports, exports, artifacts — rather than ephemeral container paths.
-
-    This container runs as uid 10000 (non-root, same as the Hermes pod), so
-    `apk add` and other package installs do not work, and `/workspace` is a
-    fresh emptyDir on every pod start.
