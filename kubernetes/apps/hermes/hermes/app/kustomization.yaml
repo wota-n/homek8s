@@ -6,5 +6,6 @@ resources:
   - ./httproute.yaml
   - ./pvc.yaml
   - ./pod.yaml
+  - ./rbac.yaml
   - ./service.yaml
   - ./zot-pull-secret.yaml
