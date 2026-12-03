@@ -61,3 +61,17 @@ data:
        - Radarr: `http://radarr.media.svc.cluster.local:7878` (`X-Api-Key: $RADARR_API_KEY`)
        - Bazarr: `http://bazarr.media.svc.cluster.local:6767` (`X-Api-Key: $BAZARR_API_KEY`)
        - Jellyfin: `http://jellyfin.media.svc.cluster.local:8096`
+
+    ## Reference material: the user's Obsidian vault
+
+    A mirror of the user's Obsidian vault is mounted **read-only** at
+    `/opt/hermes-data/notes` (top-level folders include `1 - Rough Notes` through
+    `7 - Images`, plus `Talos Upgrade Steps.md`). Treat it as reference documentation
+    for homelab decisions, past troubleshooting write-ups and how-tos.
+
+    - It is refreshed hourly from the desktop copy, so it may lag by up to an hour, and
+      any edits you make there are discarded — never try to write to it.
+    - Useful entry points: `6 - Main Notes/` (troubleshooting logs and decisions),
+      `3 - Tags/`, `4 - Indexes/`.
+    - `grep -ril "<topic>" /opt/hermes-data/notes --include='*.md'` is the fastest way
+      to find prior context before answering a homelab question.

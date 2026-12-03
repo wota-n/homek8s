@@ -80,6 +80,10 @@ spec:
               mountPath: /opt/hermes-data/skills
               subPath: skills
               readOnly: true
+            - name: hermes-data
+              mountPath: /opt/hermes-data/notes
+              subPath: notes
+              readOnly: true
             - name: config
               mountPath: /data/.config/opencode/opencode.json
               subPath: opencode.json
