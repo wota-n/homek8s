@@ -525,7 +525,24 @@ for skill in "${!MANAGED[@]}"; do
         for k in "${!B[@]}"; do if [[ "${k}" == "${skill}/"* ]]; then bcount=$((bcount + 1)); fi; done
     fi
 
-    # -- whole-skill-vanished safety rail ------------------------------------
+    pushed_before="${PUSHED}"
+    del_remote_before="${DEL_REMOTE}"
+
+    # Forced modes dispatch before the whole-skill safety rail: `push` already
+    # skips a skill that is absent locally (see force_push_skill), and `pull`
+    # exists precisely to restore one that is absent locally. Counting either as
+    # a conflict made a plain push exit 2 on every run once a skill had been
+    # moved to .archive on this host.
+    if [ "${MODE}" = "push" ]; then
+        force_push_skill "${skill}"
+        continue
+    fi
+    if [ "${MODE}" = "pull" ]; then
+        force_pull_skill "${skill}"
+        continue
+    fi
+
+    # -- whole-skill-vanished safety rail (three-way mode only) ---------------
     if [ "${bcount}" -gt 0 ] && [ "${lcount}" -eq 0 ] && [ "${rcount}" -gt 0 ]; then
         log warn "local copy of the skill is gone but it was synced; refusing to delete the PVC copy" \
             "skill=${skill}"
@@ -538,18 +555,6 @@ for skill in "${!MANAGED[@]}"; do
             "skill=${skill}"
         CONFLICTS=$((CONFLICTS + 1))
         audit "blocked ${skill} pvc-dir-missing"
-        continue
-    fi
-
-    pushed_before="${PUSHED}"
-    del_remote_before="${DEL_REMOTE}"
-
-    if [ "${MODE}" = "push" ]; then
-        force_push_skill "${skill}"
-        continue
-    fi
-    if [ "${MODE}" = "pull" ]; then
-        force_pull_skill "${skill}"
         continue
     fi
 

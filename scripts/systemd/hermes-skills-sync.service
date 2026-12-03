@@ -7,7 +7,14 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 # No shell: the script is executable and carries its own shebang.
-ExecStart=%h/homek8s/scripts/hermes-skills-sync.sh sync
+#
+# `push`, not `sync`: this desktop is the source of truth, the PVC is a mirror.
+# Both in-cluster consumers read that mirror (hermes read-write, opencode
+# mounted read-only at /opt/hermes-data/skills), so one push updates both.
+# `push` is local-wins and skips any skill that exists only on the PVC, which is
+# what keeps cluster-only skills alive. Use `sync`/`pull` by hand if a
+# cluster-side edit is ever worth promoting.
+ExecStart=%h/homek8s/scripts/hermes-skills-sync.sh push
 # kubectl + jq are mise-managed, so the mise shims must be on PATH.
 Environment=PATH=%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
 Environment=KUBECONFIG=%h/homek8s/kubeconfig
