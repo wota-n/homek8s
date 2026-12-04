@@ -1,0 +1,113 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: antigravity-config
+data:
+  skills.json: |
+    {
+      "entries": [
+        {
+          "path": "/opt/hermes-data/skills",
+          "exclude": ["\\.archive", "\\.hub"]
+        },
+        {
+          "path": "/opt/hermes-data/skills/ai-agents"
+        },
+        {
+          "path": "/opt/hermes-data/skills/devops"
+        },
+        {
+          "path": "/opt/hermes-data/skills/media"
+        },
+        {
+          "path": "/opt/hermes-data/skills/networking"
+        },
+        {
+          "path": "/opt/hermes-data/skills/software-development"
+        }
+      ]
+    }
+  AGENTS.md: |
+    # Antigravity Cluster Workspace Agent
+
+    You are running inside the `hermes` namespace on the homek8s cluster via
+    `agy` Remote Control.
+
+    ## Shared storage & synced context
+
+    - **`/shared`** (read-write, 10Gi durable PVC): shared across `antigravity`,
+      `hermes`, and `opencode`. Put all project repos, generated `.apkg` decks,
+      exports, and artifacts here (e.g. `/shared/frieren/`) — never rely on
+      ephemeral `/workspace`.
+    - **`/opt/hermes-data/skills`** (read-only): live 15-minute mirror of the
+      user's desktop Hermes skills (registered in `skills.json`). Never try to
+      write here; desktop is the source of truth.
+    - **`/opt/hermes-data/notes`** (read-only): hourly mirror of the user's
+      Obsidian vault. Use `grep -ril "<topic>" /opt/hermes-data/notes --include='*.md'`
+      for homelab/project reference context.
+
+    ## Tooling
+
+    - `/data/.venv/bin` is on `PATH` and pre-installed with `genanki` and
+      `edge-tts` for building manga Anki decks using
+      `/opt/hermes-data/skills/media/manga-anki-flashcards/scripts/build_deck.py`.
+    - Files written to `/shared` use `umask 0000` so `hermes` (uid 10000) and
+      `opencode` can read and update them cleanly.
+  entrypoint.sh: |
+    #!/usr/bin/env bash
+    set -Eeuo pipefail
+
+    umask 0000
+    export HOME="/data"
+    export PATH="/data/.local/bin:/data/.venv/bin:${PATH}"
+
+    mkdir -p /data/.local/bin /data/.gemini/antigravity-cli /data/.gemini/config /workspace
+
+    # Allow git operations on /shared regardless of uid ownership across pods.
+    git config --global --add safe.directory '*'
+
+    # 1. Install official Antigravity CLI into persistent PVC on first boot.
+    if [ ! -x /data/.local/bin/agy ]; then
+      echo "[antigravity] Installing agy CLI into /data/.local/bin..."
+      curl -fsSL https://antigravity.google/cli/install.sh | bash
+    fi
+
+    # 2. Create persistent Python venv with Anki tooling on first boot.
+    if [ ! -x /data/.venv/bin/python ]; then
+      echo "[antigravity] Creating Python venv in /data/.venv..."
+      python3 -m venv /data/.venv
+      /data/.venv/bin/pip install --no-cache-dir --upgrade pip genanki edge-tts
+    fi
+
+    # 3. Default settings: never fall back to paid AI credits past weekly cap.
+    SETTINGS="/data/.gemini/antigravity-cli/settings.json"
+    if [ ! -f "${SETTINGS}" ]; then
+      printf '{\n  "useAiCredits": false\n}\n' > "${SETTINGS}"
+    fi
+
+    # Guard against accidental API-key billing overriding OAuth weekly quota.
+    unset GEMINI_API_KEY ANTIGRAVITY_API_KEY GOOGLE_API_KEY
+
+    echo "[antigravity] agy version: $(agy --version 2>&1 || true)"
+
+    # 4. Run Remote Control in the foreground (no systemd in container).
+    #    If not yet authenticated via OAuth, wait cleanly instead of crash-looping.
+    cd /shared
+    while true; do
+      if agy remote-control --help 2>&1 | grep -qw "serve"; then
+        echo "[antigravity] Starting: agy remote-control serve"
+        agy remote-control serve || true
+      elif agy remote-control start --help 2>&1 | grep -q -- "--foreground"; then
+        echo "[antigravity] Starting: agy remote-control start --foreground --name homek8s"
+        agy remote-control start --foreground --name homek8s || true
+      else
+        echo "[antigravity] Starting: agy --remote-control"
+        agy --remote-control || true
+      fi
+
+      echo "[antigravity] Remote Control exited. If this is first boot, authenticate with:"
+      echo "  kubectl -n hermes exec -it deploy/antigravity -- agy auth login --no-browser"
+      echo "[antigravity] Retrying in 20s..."
+      sleep 20
+    done

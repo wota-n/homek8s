@@ -16,6 +16,7 @@ data:
         { "action": "grep", "resource": "*", "effect": "allow" },
         { "action": "skill", "resource": "*", "effect": "allow" },
         { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "/shared/*", "effect": "allow" },
         { "action": "shell", "resource": "rm *", "effect": "deny" },
         { "action": "shell", "resource": "*kubectl*", "effect": "deny" }
       ]
@@ -78,11 +79,14 @@ data:
 
     ## Shared exchange directory: /shared
 
-    `/shared` is a durable 10Gi local-path volume shared with the Hermes pod.
-    Files written there survive pod restarts and are visible to the Hermes pod
-    at `/shared`. Use it for anything the user needs to retrieve later —
-    reports, exports, artifacts — rather than ephemeral container paths.
+    `/shared` is a durable 10Gi local-path volume shared with the Hermes and
+    Antigravity pods. Files written there survive pod restarts and are visible
+    to all three pods at `/shared`. Use it for anything the user needs to
+    retrieve later — reports, exports, artifacts, or shared projects (e.g.
+    `/shared/frieren/` when acting as fallback for synced skills in
+    `/opt/hermes-data/skills`) — rather than ephemeral container paths.
 
+    File edits are permitted only under `/shared/*` (denied everywhere else).
     This container runs as root; the Hermes pod runs as uid 10000. Files you
     write are readable there but not writable, so it can only copy them. If
     something must be edited in place by the Hermes side, `chmod 0666` the

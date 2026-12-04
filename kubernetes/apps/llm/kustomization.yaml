@@ -8,6 +8,7 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./antigravity/ks.yaml
   - ./hermes/ks.yaml
   - ./opencode/ks.yaml
   - ./shared/ks.yaml

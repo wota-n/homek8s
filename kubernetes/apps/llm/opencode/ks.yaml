@@ -5,7 +5,7 @@ metadata:
   name: opencode
 spec:
   interval: 1h
-  path: ./kubernetes/apps/hermes/opencode/app
+  path: ./kubernetes/apps/llm/opencode/app
   postBuild:
     substituteFrom:
       - name: cluster-secrets

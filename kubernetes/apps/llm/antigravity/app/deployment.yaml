@@ -1,0 +1,94 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: antigravity
+  labels:
+    k8s-app: antigravity
+spec:
+  # Set to 0 to pause when not using Antigravity; 1 when active.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      k8s-app: antigravity
+  template:
+    metadata:
+      labels:
+        k8s-app: antigravity
+      # subPath ConfigMap mounts do not live-reload; roll pod on config edits.
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      initContainers:
+        - name: shared-perms
+          image: docker.io/library/python:3.13-bookworm
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c", "chmod 0777 /shared && mkdir -p /data/.gemini/config"]
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+            - name: data
+              mountPath: /data
+      containers:
+        - name: antigravity
+          image: docker.io/library/python:3.13-bookworm
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "/opt/antigravity/entrypoint.sh"]
+          workingDir: /shared
+          # Allocate a PTY so `agy --remote-control` stays attached in foreground.
+          stdin: true
+          tty: true
+          env:
+            - name: HOME
+              value: /data
+            - name: TZ
+              value: UTC
+            - name: TERM
+              value: xterm-256color
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+            - name: data
+              mountPath: /data
+            - name: hermes-data
+              mountPath: /opt/hermes-data/skills
+              subPath: skills
+              readOnly: true
+            - name: hermes-data
+              mountPath: /opt/hermes-data/notes
+              subPath: notes
+              readOnly: true
+            - name: config
+              mountPath: /data/.gemini/config/skills.json
+              subPath: skills.json
+              readOnly: true
+            - name: config
+              mountPath: /opt/antigravity/entrypoint.sh
+              subPath: entrypoint.sh
+              readOnly: true
+            - name: config
+              mountPath: /data/.gemini/config/GEMINI.md
+              subPath: AGENTS.md
+              readOnly: true
+      volumes:
+        - name: shared
+          persistentVolumeClaim:
+            claimName: shared
+        - name: data
+          persistentVolumeClaim:
+            claimName: antigravity
+        - name: hermes-data
+          persistentVolumeClaim:
+            claimName: hermes
+        - name: config
+          configMap:
+            name: antigravity-config
