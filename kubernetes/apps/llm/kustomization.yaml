@@ -5,6 +5,7 @@ namespace: hermes
 
 components:
   - ../../components/sops
+  - ../../components/r2-backup
 
 resources:
   - ./namespace.yaml
@@ -12,3 +13,4 @@ resources:
   - ./hermes/ks.yaml
   - ./opencode/ks.yaml
   - ./shared/ks.yaml
+  - ./signal-cli/ks.yaml

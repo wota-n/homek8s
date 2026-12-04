@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: signal-cli
+spec:
+  # Persists linked Signal device credentials & keys (/var/lib/signal-cli)
+  # across pod restarts so the one-time QR link is never lost.
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

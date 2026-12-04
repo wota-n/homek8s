@@ -73,11 +73,14 @@ data:
       curl -fsSL https://antigravity.google/cli/install.sh | bash
     fi
 
-    # 2. Create persistent Python venv with Anki tooling on first boot.
+    # 2. Create persistent Python venv with Anki + R2 export tooling.
     if [ ! -x /data/.venv/bin/python ]; then
       echo "[antigravity] Creating Python venv in /data/.venv..."
       python3 -m venv /data/.venv
-      /data/.venv/bin/pip install --no-cache-dir --upgrade pip genanki edge-tts
+      /data/.venv/bin/pip install --no-cache-dir --upgrade pip genanki edge-tts boto3
+    elif ! /data/.venv/bin/python -c "import boto3" 2>/dev/null; then
+      echo "[antigravity] Installing boto3 into /data/.venv..."
+      /data/.venv/bin/pip install --no-cache-dir boto3
     fi
 
     # 3. Default settings: never fall back to paid AI credits past weekly cap.

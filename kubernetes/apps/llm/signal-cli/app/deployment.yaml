@@ -1,0 +1,85 @@
+---
+# Native GraalVM signal-cli daemon in HTTP mode (SSE inbound + JSON-RPC 2.0 outbound).
+# Mounts /shared and /opt/data read-only so Hermes can pass local file paths
+# (e.g. /shared/frieren/*.apkg or cached images) directly via Signal `send` RPC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: signal-cli
+  labels:
+    k8s-app: signal-cli
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      k8s-app: signal-cli
+  template:
+    metadata:
+      labels:
+        k8s-app: signal-cli
+    spec:
+      containers:
+        - name: signal-cli
+          image: registry.gitlab.com/packaging/signal-cli/signal-cli-native:v0-14-10-1@sha256:38a86ea5cab0369e9f4af55c5021114e77ed786b0cd82f7b770b4ccf342f6afd
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config
+            - /var/lib/signal-cli
+            - daemon
+            - --http
+            - 0.0.0.0:8080
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /api/v1/check
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /api/v1/check
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/check
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/signal-cli
+            - name: tmp
+              mountPath: /tmp
+            - name: shared
+              mountPath: /shared
+              readOnly: true
+            - name: hermes-data
+              mountPath: /opt/data
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: signal-cli
+        - name: tmp
+          emptyDir: {}
+        - name: shared
+          persistentVolumeClaim:
+            claimName: shared
+        - name: hermes-data
+          persistentVolumeClaim:
+            claimName: hermes

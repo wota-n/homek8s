@@ -47,6 +47,32 @@ spec:
               value: UTC
             - name: TERM
               value: xterm-256color
+            # Scoped Cloudflare R2 credentials for ephemeral presigned downloads
+            # under tmp-exports/ (deliberately excludes RESTIC_PASSWORD).
+            - name: R2_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: AWS_ACCESS_KEY_ID
+                  optional: true
+            - name: R2_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+                  optional: true
+            - name: R2_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: CLOUDFLARE_R2_ENDPOINT
+                  optional: true
+            - name: R2_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: CLOUDFLARE_R2_BUCKET
+                  optional: true
           resources:
             requests:
               cpu: 100m

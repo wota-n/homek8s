@@ -1,0 +1,17 @@
+---
+# Cluster-internal HTTP JSON-RPC + SSE endpoint for the Hermes Signal adapter.
+# ClusterIP-only: never exposed on LAN or internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: signal-cli
+  labels:
+    k8s-app: signal-cli
+spec:
+  type: ClusterIP
+  selector:
+    k8s-app: signal-cli
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
