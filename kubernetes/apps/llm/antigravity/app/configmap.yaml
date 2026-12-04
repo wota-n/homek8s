@@ -60,7 +60,7 @@ data:
 
     umask 0000
     export HOME="/data"
-    export PATH="/data/.local/bin:/data/.venv/bin:${PATH}"
+    export PATH="/data/.local/bin:/data/.venv/bin:$PATH"
 
     mkdir -p /data/.local/bin /data/.gemini/antigravity-cli /data/.gemini/config /workspace
 
@@ -82,8 +82,8 @@ data:
 
     # 3. Default settings: never fall back to paid AI credits past weekly cap.
     SETTINGS="/data/.gemini/antigravity-cli/settings.json"
-    if [ ! -f "${SETTINGS}" ]; then
-      printf '{\n  "useAiCredits": false\n}\n' > "${SETTINGS}"
+    if [ ! -f "$SETTINGS" ]; then
+      printf '{\n  "useAiCredits": false\n}\n' > "$SETTINGS"
     fi
 
     # Guard against accidental API-key billing overriding OAuth weekly quota.
