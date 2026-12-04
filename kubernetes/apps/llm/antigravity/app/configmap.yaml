@@ -91,23 +91,23 @@ data:
 
     echo "[antigravity] agy version: $(agy --version 2>&1 || true)"
 
-    # 4. Run Remote Control in the foreground (no systemd in container).
-    #    If not yet authenticated via OAuth, wait cleanly instead of crash-looping.
+    # 4. Run persistent Remote Control daemon ("homek8s") and supervise it.
+    #    Without systemd, `agy remote-control start` automatically runs as a
+    #    background process; this loop keeps PID 1 alive and restarts on crash.
+    LOG="/data/.gemini/antigravity-cli/antigravity-cli-daemon.log"
     cd /shared
     while true; do
-      if agy remote-control --help 2>&1 | grep -qw "serve"; then
-        echo "[antigravity] Starting: agy remote-control serve"
-        agy remote-control serve || true
-      elif agy remote-control start --help 2>&1 | grep -q -- "--foreground"; then
-        echo "[antigravity] Starting: agy remote-control start --foreground --name homek8s"
-        agy remote-control start --foreground --name homek8s || true
-      else
-        echo "[antigravity] Starting: agy --remote-control"
-        agy --remote-control || true
+      if ! agy remote-control status 2>&1 | grep -q "Daemon status: active"; then
+        echo "[antigravity] Starting persistent Remote Control daemon (name: homek8s)..."
+        if agy remote-control start --name homek8s; then
+          echo "[antigravity] Daemon active. Open https://antigravity.google.com and pick 'homek8s'."
+        else
+          echo "[antigravity] Failed to start daemon. If not logged in yet, run:"
+          echo "  kubectl -n hermes exec -it deploy/antigravity -- /data/.local/bin/agy"
+        fi
       fi
-
-      echo "[antigravity] Remote Control exited. If this is first boot, authenticate with:"
-      echo "  kubectl -n hermes exec -it deploy/antigravity -- agy auth login --no-browser"
-      echo "[antigravity] Retrying in 20s..."
-      sleep 20
+      if [ -f "$LOG" ]; then
+        tail -n 5 "$LOG"
+      fi
+      sleep 30
     done
