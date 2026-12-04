@@ -87,6 +87,11 @@ data:
     `/opt/hermes-data/skills`) — rather than ephemeral container paths.
 
     File edits are permitted only under `/shared/*` (denied everywhere else).
+    To give the user a 1-hour clickable phone download link for any file in
+    `/shared/` (auto-deleted from R2 after 1 day), run:
+    `/opt/hermes-data/skills/devops/share-file/scripts/share.sh /shared/<file>`
+    and return the printed `download_url` as a markdown link.
+
     This container runs as root; the Hermes pod runs as uid 10000. Files you
     write are readable there but not writable, so it can only copy them. If
     something must be edited in place by the Hermes side, `chmod 0666` the

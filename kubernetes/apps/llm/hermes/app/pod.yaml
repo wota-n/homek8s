@@ -75,6 +75,32 @@ spec:
             secretKeyRef:
               name: opencode-media
               key: GOOGLE_API_KEY
+        # Scoped Cloudflare R2 credentials for ephemeral presigned downloads
+        # under tmp-exports/ (deliberately excludes RESTIC_PASSWORD).
+        - name: R2_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: r2-backup-credentials
+              key: AWS_ACCESS_KEY_ID
+              optional: true
+        - name: R2_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: r2-backup-credentials
+              key: AWS_SECRET_ACCESS_KEY
+              optional: true
+        - name: R2_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: r2-backup-credentials
+              key: CLOUDFLARE_R2_ENDPOINT
+              optional: true
+        - name: R2_BUCKET
+          valueFrom:
+            secretKeyRef:
+              name: r2-backup-credentials
+              key: CLOUDFLARE_R2_BUCKET
+              optional: true
       # Every Bitwarden-provided key (LLM provider API keys, chat bot tokens,
       # dashboard basic-auth credentials, optional API_SERVER_* / TELEGRAM_*
       # ...) is injected as an env var. The image loads /opt/data/.env into

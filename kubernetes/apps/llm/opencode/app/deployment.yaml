@@ -29,6 +29,16 @@ spec:
           volumeMounts:
             - name: shared
               mountPath: /shared
+        - name: install-rclone
+          image: docker.io/rclone/rclone:1.69.3
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - mkdir -p /data/.local/bin && [ -x /data/.local/bin/rclone ] || cp /usr/local/bin/rclone /data/.local/bin/rclone
+          volumeMounts:
+            - name: data
+              mountPath: /data
       containers:
         - name: opencode
           image: registry.${SECRET_DOMAIN}/homek8s/opencode:2.4.2@sha256:b70cc20ce0b4d8e9da7a3942904ca994f8bfe8ac4e8a19ed01a64bf36a1a59fb
@@ -55,6 +65,32 @@ spec:
                 secretKeyRef:
                   name: hermes
                   key: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+            # Scoped Cloudflare R2 credentials for ephemeral presigned downloads
+            # under tmp-exports/ (deliberately excludes RESTIC_PASSWORD).
+            - name: R2_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: AWS_ACCESS_KEY_ID
+                  optional: true
+            - name: R2_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+                  optional: true
+            - name: R2_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: CLOUDFLARE_R2_ENDPOINT
+                  optional: true
+            - name: R2_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: r2-backup-credentials
+                  key: CLOUDFLARE_R2_BUCKET
+                  optional: true
           envFrom:
             - secretRef:
                 name: opencode-media
