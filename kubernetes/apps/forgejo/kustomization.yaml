@@ -4,6 +4,7 @@ namespace: forgejo
 
 components:
   - ../../components/sops
+  - ../../components/r2-backup
 
 resources:
   - ./namespace.yaml

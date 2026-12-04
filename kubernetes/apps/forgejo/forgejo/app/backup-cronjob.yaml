@@ -1,0 +1,153 @@
+---
+# Nightly restic backup of Forgejo (consistent SQLite WAL snapshot + git repos/config)
+# to Cloudflare R2 under prefix /forgejo.
+#
+# Expects Secret 'r2-backup-credentials' in this namespace (injected via
+# ../../components/r2-backup in kubernetes/apps/forgejo/kustomization.yaml).
+#
+# Track all cluster R2 backups with:
+#   kubectl get cronjobs,jobs -A -l backup.homek8s/target=r2
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-backup
+  labels:
+    app.kubernetes.io/name: forgejo-backup
+    backup.homek8s/target: r2
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: forgejo-backup
+        backup.homek8s/target: r2
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: forgejo-backup
+            backup.homek8s/target: r2
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          # Match Forgejo's uid/gid (1000:1000) so we can read mode-0700 dirs
+          # (/data/gitea, /data/git/.ssh) and acquire SQLite WAL locks cleanly.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          initContainers:
+            - name: sqlite-snapshot
+              image: python:3.13-alpine3.22
+              imagePullPolicy: IfNotPresent
+              command: ["python3", "-c"]
+              args:
+                - |
+                  import os, sqlite3
+                  src_path = "/data/forgejo.db"
+                  dst_path = "/staging/forgejo.db"
+                  if os.path.exists(dst_path):
+                      os.remove(dst_path)
+                  src = sqlite3.connect(src_path, timeout=30.0)
+                  dst = sqlite3.connect(dst_path)
+                  with dst:
+                      src.backup(dst)
+                  check = dst.execute("PRAGMA integrity_check").fetchone()[0]
+                  dst.close()
+                  src.close()
+                  if check != "ok":
+                      raise SystemExit(f"SQLite integrity check failed: {check}")
+                  print(f"SQLite snapshot ok ({os.path.getsize(dst_path)} bytes)")
+              volumeMounts:
+                # Mounted writable so SQLite WAL mode can coordinate -shm locks
+                # while taking an online backup via sqlite3_backup API.
+                - name: data
+                  mountPath: /data
+                - name: staging
+                  mountPath: /staging
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-ceu"]
+              args:
+                - |
+                  endpoint="${CLOUDFLARE_R2_ENDPOINT%/}"
+                  endpoint="${endpoint#s3:}"
+                  bucket="${CLOUDFLARE_R2_BUCKET#/}"
+                  bucket="${bucket%/}"
+                  export RESTIC_REPOSITORY="s3:${endpoint}/${bucket}/forgejo"
+
+                  if ! restic cat config >/dev/null 2>&1; then
+                    echo "Initializing restic repository for forgejo..."
+                    restic init
+                  fi
+
+                  paths="/staging/forgejo.db"
+                  for d in git gitea ssh jwt attachments avatars repo-avatars packages; do
+                    if [ -e "/data/${d}" ]; then
+                      paths="${paths} /data/${d}"
+                    fi
+                  done
+
+                  # shellcheck disable=SC2086
+                  restic backup \
+                    --host forgejo \
+                    --tag forgejo \
+                    --compression auto \
+                    ${paths}
+
+                  restic forget \
+                    --host forgejo \
+                    --tag forgejo \
+                    --group-by host,tags \
+                    --keep-daily 7 \
+                    --keep-weekly 4 \
+                    --keep-monthly 6 \
+                    --prune
+
+                  restic check --read-data-subset=5%
+              env:
+                - name: AWS_DEFAULT_REGION
+                  value: auto
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+              envFrom:
+                - secretRef:
+                    name: r2-backup-credentials
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: staging
+                  mountPath: /staging
+                  readOnly: true
+                - name: cache
+                  mountPath: /cache
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: gitea-shared-storage
+            - name: staging
+              emptyDir: {}
+            - name: cache
+              emptyDir: {}

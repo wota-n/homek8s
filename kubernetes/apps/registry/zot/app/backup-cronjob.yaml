@@ -1,0 +1,108 @@
+---
+# Nightly restic backup of Zot OCI registry blobs & manifests to Cloudflare R2
+# under prefix /zot.
+#
+# Keeps only the last 3 snapshots (--keep-last 3 --prune) so container images
+# deleted on Zot (and swept by Zot's 24h GC) age out of R2 within ~3 days
+# instead of holding multi-month blobs against the 10 GB R2 free tier.
+#
+# Expects Secret 'r2-backup-credentials' in this namespace (injected via
+# ../../components/r2-backup in kubernetes/apps/registry/kustomization.yaml).
+#
+# Track all cluster R2 backups with:
+#   kubectl get cronjobs,jobs -A -l backup.homek8s/target=r2
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: zot-backup
+  labels:
+    app.kubernetes.io/name: zot-backup
+    backup.homek8s/target: r2
+spec:
+  schedule: "45 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zot-backup
+        backup.homek8s/target: r2
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: zot-backup
+            backup.homek8s/target: r2
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-ceu"]
+              args:
+                - |
+                  endpoint="${CLOUDFLARE_R2_ENDPOINT%/}"
+                  endpoint="${endpoint#s3:}"
+                  bucket="${CLOUDFLARE_R2_BUCKET#/}"
+                  bucket="${bucket%/}"
+                  export RESTIC_REPOSITORY="s3:${endpoint}/${bucket}/zot"
+
+                  if ! restic cat config >/dev/null 2>&1; then
+                    echo "Initializing restic repository for zot..."
+                    restic init
+                  fi
+
+                  # OCI image layers are already compressed (gzip/zstd), so skip
+                  # restic re-compression to save CPU. Exclude Zot's live BoltDB
+                  # caches (rebuilt automatically from OCI manifests on restart)
+                  # and in-progress upload staging directories.
+                  restic backup \
+                    --host zot \
+                    --tag zot \
+                    --compression off \
+                    --exclude='cache.db*' \
+                    --exclude='meta.db*' \
+                    --exclude='trivy' \
+                    --exclude='.uploads' \
+                    /var/lib/registry
+
+                  restic forget \
+                    --host zot \
+                    --tag zot \
+                    --group-by host,tags \
+                    --keep-last 3 \
+                    --prune
+
+                  restic check
+              env:
+                - name: AWS_DEFAULT_REGION
+                  value: auto
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+              envFrom:
+                - secretRef:
+                    name: r2-backup-credentials
+              volumeMounts:
+                - name: registry
+                  mountPath: /var/lib/registry
+                  readOnly: true
+                - name: cache
+                  mountPath: /cache
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+          volumes:
+            - name: registry
+              persistentVolumeClaim:
+                claimName: zot-pvc-zot-0
+            - name: cache
+              emptyDir: {}
