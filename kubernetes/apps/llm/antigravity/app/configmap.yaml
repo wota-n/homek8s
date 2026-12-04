@@ -9,22 +9,37 @@ data:
       "entries": [
         {
           "path": "/opt/hermes-data/skills",
-          "exclude": ["\\.archive", "\\.hub"]
+          "exclude": ["\\.archive", "\\.hub", "\\.locks"]
         },
         {
           "path": "/opt/hermes-data/skills/ai-agents"
         },
         {
-          "path": "/opt/hermes-data/skills/devops"
+          "path": "/opt/hermes-data/skills/devops",
+          "exclude": ["sdlc-review"]
         },
         {
-          "path": "/opt/hermes-data/skills/media"
+          "path": "/opt/hermes-data/skills/media",
+          "exclude": ["gif-search", "songsee", "youtube-content"]
         },
         {
           "path": "/opt/hermes-data/skills/networking"
         },
         {
-          "path": "/opt/hermes-data/skills/software-development"
+          "path": "/opt/hermes-data/skills/software-development",
+          "exclude": [
+            "codebase-inspection",
+            "dogfood",
+            "github",
+            "hermes-agent-skill-authoring",
+            "inspecting-hermes-desktop-dom",
+            "node-inspect-debugger",
+            "python-debugpy",
+            "requesting-code-review",
+            "simplify-code",
+            "spike",
+            "test-driven-development"
+          ]
         }
       ]
     }
