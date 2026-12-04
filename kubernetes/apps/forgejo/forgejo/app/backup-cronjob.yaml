@@ -14,6 +14,9 @@ metadata:
   labels:
     app.kubernetes.io/name: forgejo-backup
     backup.homek8s/target: r2
+  annotations:
+    # Prevent Flux postBuild.substituteFrom from stripping ${...} shell expansions.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
   schedule: "15 3 * * *"
   concurrencyPolicy: Forbid
