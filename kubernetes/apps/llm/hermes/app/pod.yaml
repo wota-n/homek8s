@@ -69,6 +69,12 @@ spec:
         # In-cluster Signal daemon HTTP JSON-RPC + SSE endpoint (ClusterIP-only).
         - name: SIGNAL_HTTP_URL
           value: http://signal-cli.hermes.svc.cluster.local:8080
+        # Reuse existing Google AI Studio key from opencode-media for Hermes Gemini provider.
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: opencode-media
+              key: GOOGLE_API_KEY
       # Every Bitwarden-provided key (LLM provider API keys, chat bot tokens,
       # dashboard basic-auth credentials, optional API_SERVER_* / TELEGRAM_*
       # ...) is injected as an env var. The image loads /opt/data/.env into
