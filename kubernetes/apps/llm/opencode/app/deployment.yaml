@@ -39,6 +39,16 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+        - name: install-uv
+          image: ghcr.io/astral-sh/uv:0.7.12-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - mkdir -p /data/.local/bin && [ -x /data/.local/bin/uv ] || cp "$(command -v uv)" /data/.local/bin/uv
+          volumeMounts:
+            - name: data
+              mountPath: /data
       containers:
         - name: opencode
           image: registry.${SECRET_DOMAIN}/homek8s/opencode:2.4.2@sha256:b70cc20ce0b4d8e9da7a3942904ca994f8bfe8ac4e8a19ed01a64bf36a1a59fb
@@ -48,6 +58,10 @@ spec:
           env:
             - name: HOME
               value: /data
+            - name: PATH
+              value: /data/.local/bin:/data/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
             - name: XDG_DATA_HOME
               value: /data/.local/share
             - name: XDG_CONFIG_HOME

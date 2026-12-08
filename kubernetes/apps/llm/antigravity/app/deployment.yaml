@@ -43,6 +43,10 @@ spec:
           env:
             - name: HOME
               value: /data
+            - name: PATH
+              value: /data/.local/bin:/data/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
             - name: TZ
               value: UTC
             - name: TERM

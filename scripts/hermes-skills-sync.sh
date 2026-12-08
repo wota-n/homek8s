@@ -183,16 +183,16 @@ pod_ready() {
     [ "${ready}" = "True" ]
 }
 
-# hash<TAB>relpath for every file under a skill directory.
+# hash<TAB>relpath for every file under a skill directory (skipping Python bytecode).
 manifest_local() {
-    ( cd "${SKILLS_DIR}/${1}" && find . -type f -exec sha256sum {} + ) \
+    ( cd "${SKILLS_DIR}/${1}" && find . -type f -not -path '*/__pycache__/*' -not -name '*.pyc' -exec sha256sum {} + ) \
         | awk '{ h=$1; $1=""; sub(/^ +/,"",$0); sub(/^\.\//,"",$0); print h "\t" $0 }'
 }
 
 manifest_remote() {
     kubectl -n "${NAMESPACE}" exec "${POD}" -- sh -c '
         cd "$1" 2>/dev/null || exit 0
-        find . -type f -exec sha256sum {} +
+        find . -type f -not -path "*/__pycache__/*" -not -name "*.pyc" -exec sha256sum {} +
     ' _ "${REMOTE_SKILLS}/${1}" 2>/dev/null \
         | awk '{ h=$1; $1=""; sub(/^ +/,"",$0); sub(/^\.\//,"",$0); print h "\t" $0 }'
 }
@@ -443,7 +443,7 @@ force_push_skill() {
         return 0
     fi
     ensure_remote_dir "${skill}"
-    tar -cf - -C "${SKILLS_DIR}" -- "${skill}" \
+    tar --exclude='__pycache__' --exclude='*.pyc' -cf - -C "${SKILLS_DIR}" -- "${skill}" \
         | kubectl -n "${NAMESPACE}" exec -i "${POD}" -- tar -xf - -C "${REMOTE_SKILLS}"
     PUSHED=$((PUSHED + $(count_skill L "${skill}")))
     if [ ${#R[@]} -gt 0 ]; then
@@ -476,7 +476,7 @@ force_pull_skill() {
         return 0
     fi
     mkdir -p -- "${SKILLS_DIR}/${skill}"
-    kubectl -n "${NAMESPACE}" exec "${POD}" -- tar -cf - -C "${REMOTE_SKILLS}" -- "${skill}" \
+    kubectl -n "${NAMESPACE}" exec "${POD}" -- tar --exclude='__pycache__' --exclude='*.pyc' -cf - -C "${REMOTE_SKILLS}" -- "${skill}" \
         | tar -xf - -C "${SKILLS_DIR}"
     PULLED=$((PULLED + $(count_skill R "${skill}")))
     if [ ${#L[@]} -gt 0 ]; then

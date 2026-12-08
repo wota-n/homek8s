@@ -64,9 +64,17 @@ data:
 
     ## Tooling
 
-    - `/data/.venv/bin` is on `PATH` and pre-installed with `genanki` and
-      `edge-tts` for building manga Anki decks using
-      `/opt/hermes-data/skills/media/manga-anki-flashcards/scripts/build_deck.py`.
+    - `/data/.venv/bin` is on `PATH` and pre-installed with `genanki`, `edge-tts`,
+      and `boto3` for building and publishing manga Anki decks.
+    - Prefer the unified Anki pipeline wrapper (auto-resolves `/data/.venv`,
+      validates JSON, builds + verifies `.apkg`, and publishes via `share-file`):
+      `/opt/hermes-data/skills/media/manga-anki-flashcards/scripts/pipeline.sh --dir /shared/frieren --publish`
+      (use `--check` for fast JSON-only validation before running TTS).
+    - Never leave a project-local `build_deck.py` in `/shared/frieren/`; the
+      synced skill directory is the single source of truth.
+    - To generate a 1-hour clickable phone download link for any file in `/shared/`
+      (auto-deleted from R2 after 1 day), run:
+      `/opt/hermes-data/skills/devops/share-file/scripts/share.sh /shared/<file>`
     - Files written to `/shared` use `umask 0000` so `hermes` (uid 10000) and
       `opencode` can read and update them cleanly.
   entrypoint.sh: |

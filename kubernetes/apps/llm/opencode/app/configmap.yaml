@@ -87,6 +87,10 @@ data:
     `/opt/hermes-data/skills`) — rather than ephemeral container paths.
 
     File edits are permitted only under `/shared/*` (denied everywhere else).
+    For Anki decks in `/shared/<deck>/`, use the token-efficient pipeline wrapper
+    (auto-bootstraps `/data/.venv` via `uv` and publishes via `rclone`):
+    - `/opt/hermes-data/skills/media/manga-anki-flashcards/scripts/pipeline.sh --dir /shared/<deck> --status`
+    - `/opt/hermes-data/skills/media/manga-anki-flashcards/scripts/pipeline.sh --dir /shared/<deck> --append /shared/<deck>/_batch.json --publish`
     To give the user a 1-hour clickable phone download link for any file in
     `/shared/` (auto-deleted from R2 after 1 day), run:
     `/opt/hermes-data/skills/devops/share-file/scripts/share.sh /shared/<file>`
