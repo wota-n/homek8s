@@ -109,6 +109,9 @@ spec:
               mountPath: /data/.gemini/config/GEMINI.md
               subPath: AGENTS.md
               readOnly: true
+            - name: media
+              mountPath: /media
+              readOnly: true
       volumes:
         - name: shared
           persistentVolumeClaim:
@@ -122,3 +125,7 @@ spec:
         - name: config
           configMap:
             name: antigravity-config
+        - name: media
+          hostPath:
+            path: /var/mnt/local-hostpath/pvc-29b29c54-96f9-4ae0-9dce-fdc6dc1f914a_media_media-data/media
+            type: Directory
