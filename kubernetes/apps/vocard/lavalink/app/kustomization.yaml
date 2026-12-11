@@ -7,5 +7,5 @@ configMapGenerator:
       - application.yml=config/application.yml
 resources:
   - ./externalsecret.yaml
-  - ./pod.yaml
+  - ./deployment.yaml
   - ./service.yaml
